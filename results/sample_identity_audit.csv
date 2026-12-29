@@ -1,0 +1,21 @@
+"Dataset_Cell_Line","Match_ID","GEO_Cell_Line","GEO_Accession","GEO_Cell_Type","Match_Status","Original_Group","Total_Counts","Low_Depth"
+"IOSE11","IOSE11","iOSE11","GSM3139682","TERT immortalized ovarian surface epithelial cell line","Matched","Gynecologic comparison",4025153,FALSE
+"IOSE4","IOSE4","iOSE4","GSM3139681","TERT immortalized ovarian surface epithelial cell line","Matched","Gynecologic comparison",3890730,FALSE
+"FT246","FT246",NA,NA,NA,"Unmatched","Gynecologic comparison",74190,TRUE
+"FT33","FT33",NA,NA,NA,"Unmatched","Gynecologic comparison",72843,TRUE
+"EEC16","EEC16",NA,NA,NA,"Unmatched","Gynecologic comparison",4975068,FALSE
+"EFO27","EFO27","EFO27","GSM3139679","Model of Mucinous Ovarian Cancer","Matched","Ovarian cancer",3120350,FALSE
+"GTFR230","GTFR230","GTFR230","GSM3139690","Model of mucinous Ovarian Cancer","Matched","Ovarian cancer",4478787,FALSE
+"MCAS","MCAS","MCAS","GSM3139678","Model of Mucinous Ovarian Cancer","Matched","Ovarian cancer",4160427,FALSE
+"OAW42","OAW42","OAW42","GSM3139695","Model of High Grade Serous Ovarian Cancer from metastatic (ascites) sample","Matched","Ovarian cancer",3465991,FALSE
+"VOA1056","VOA1056","VOA1056","GSM3139683","Model of Low Grade Serous Ovarian Cancer","Matched","Ovarian cancer",3792072,FALSE
+"CaOV3","CAOV3","CaOV3","GSM3139694","Model of High Grade Serous Ovarian Cancer","Matched","Ovarian cancer",2464166,FALSE
+"HEY","HEY",NA,NA,NA,"Unmatched","Ovarian cancer",3877472,FALSE
+"UWB1_289","UWB1289","UWB1.289","GSM3139680","Model of High Grade Serous Ovarian Cancer","Matched","Ovarian cancer",4027746,FALSE
+"Kuramochi","KURAMOCHI","Kuramochi","GSM3139689","Model of High Grade Serous Ovarian Cancer from metastatic (ascites) sample","Matched","Ovarian cancer",4005196,FALSE
+"ES2","ES2","ES2","GSM3139687","Model of Clear Cell Ovarian Cancer","Matched","Ovarian cancer",4544038,FALSE
+"JHOC5","JHOC5","JHOC5","GSM3139692","Model of Clear Cell Ovarian Cancer","Matched","Ovarian cancer",3667946,FALSE
+"RMGII","RMGII","RMG-II","GSM3139693","Model of Clear Cell Ovarian Cancer","Matched","Ovarian cancer",3883905,FALSE
+"BT549","BT549","BT549","GSM3139686","Model of Triple Negative Breast Cancer","Matched","Breast cancer",3644185,FALSE
+"MCF10A","MCF10A","MCF10A","GSM3139685","Model of Normal Breast Epithelium","Matched","Breast comparison",3056875,FALSE
+"MCF7","MCF7","MCF7","GSM3139684","Model of Breast Cancer (derived from metastatic plueral effusion)","Matched","Breast cancer",2961844,FALSE

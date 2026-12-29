@@ -1,0 +1,5 @@
+"Gene_List","Original_Count","Mapped_Count","Excluded_Count","Mapping_Percent","BP_Annotated_Count","BP_Coverage_Percent"
+"Top 50",50,28,22,56,13,26
+"Top 100",100,60,40,60,25,25
+"Top 200",200,113,87,56.5,48,24
+"Background",11728,8579,3149,73.149727148704,6633,56.5569577080491

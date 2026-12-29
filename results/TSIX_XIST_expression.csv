@@ -1,0 +1,21 @@
+"Cell_Line","Group","TSIX_Raw","XIST_Raw","Low_Depth","XIST_Detected","TSIX_Category","TSIX_VST"
+"IOSE11","Gynecologic comparison",4025,9,FALSE,TRUE,"High",11.5033349048008
+"IOSE4","Gynecologic comparison",6955,2,FALSE,TRUE,"High",12.280773093574
+"FT246","Gynecologic comparison",24,0,TRUE,FALSE,"Intermediate",8.51856636812515
+"FT33","Gynecologic comparison",13,0,TRUE,FALSE,"Intermediate",7.67359660283029
+"EEC16","Gynecologic comparison",5095,3,FALSE,TRUE,"High",12.0597725959295
+"EFO27","Ovarian cancer",2738,3,FALSE,TRUE,"High",10.7540893281729
+"GTFR230","Ovarian cancer",10403,16,FALSE,TRUE,"High",12.4324159577625
+"MCAS","Ovarian cancer",2,0,FALSE,FALSE,"Low",2.05636417403383
+"OAW42","Ovarian cancer",1727,1,FALSE,TRUE,"High",10.3830616897896
+"VOA1056","Ovarian cancer",4822,3,FALSE,TRUE,"High",11.8940966955882
+"CaOV3","Ovarian cancer",2,0,FALSE,FALSE,"Low",2.33956510692817
+"HEY","Ovarian cancer",1,0,FALSE,FALSE,"Low",1.74514129033277
+"UWB1_289","Ovarian cancer",1,0,FALSE,FALSE,"Low",1.7241661434517
+"Kuramochi","Ovarian cancer",0,0,FALSE,FALSE,"Low",0.925191278548312
+"ES2","Ovarian cancer",1819,1,FALSE,TRUE,"High",10.1977524046014
+"JHOC5","Ovarian cancer",1,0,FALSE,FALSE,"Low",1.82654200542065
+"RMGII","Ovarian cancer",10,0,FALSE,FALSE,"Low",3.42628751903889
+"BT549","Breast cancer",1,0,FALSE,FALSE,"Low",1.8174465294067
+"MCF10A","Breast comparison",4069,1,FALSE,TRUE,"High",11.8492190703779
+"MCF7","Breast cancer",0,0,FALSE,FALSE,"Low",0.925191278548312

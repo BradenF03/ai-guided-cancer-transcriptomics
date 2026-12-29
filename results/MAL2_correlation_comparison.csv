@@ -1,0 +1,5 @@
+"Scenario","Sample_Count","Pearson_R"
+"Original dataset",20,0.663114937585467
+"Sample exclusion only",18,0.746213269575775
+"Exclusion and reprocessing",18,0.751184806958584
+"Ovarian cancer only (original VST)",12,0.62524981949568

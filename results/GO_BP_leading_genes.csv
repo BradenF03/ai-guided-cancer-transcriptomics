@@ -1,0 +1,4 @@
+"Original_Ensembl_ID","Original_Gene_Symbol","Reference_Symbol","Reference_Gene_Type","Entrez_ID","Variance","Variance_Rank","Reduced_Variance","Reduced_Rank","Retained_Top200"
+"ENSG00000106483.11","SFRP4","SFRP4","protein-coding","6424",15.3482386131042,19,17.9868410895332,15,TRUE
+"ENSG00000110395.6","CBL","CBL","protein-coding","867",13.5551969594279,32,15.3012230097427,30,TRUE
+"ENSG00000106366.8","SERPINE1","SERPINE1","protein-coding","5054",8.06367556995044,194,8.48710720261582,205,FALSE

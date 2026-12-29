@@ -1,0 +1,10 @@
+"Gene_Type","Original_Count","Retained_Count","Excluded_Count","Retention_Percent"
+"protein-coding",19063,7191,11872,37.7222892514295
+"ncRNA",6265,1254,5011,20.0159616919393
+"Unassigned",22860,3149,19711,13.7751531058618
+"snRNA",56,2,54,3.57142857142857
+"pseudo",8882,131,8751,1.47489304210763
+"snoRNA",721,1,720,0.13869625520111
+"other",367,0,367,0
+"rRNA",1,0,1,0
+"scRNA",4,0,4,0

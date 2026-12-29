@@ -1,0 +1,4 @@
+"Scenario","Sample_Count","Variance","Percent_Reduction"
+"Original dataset",20,12.239126800548,0
+"Sample exclusion only",18,4.35672264880626,64.403321251552
+"Exclusion and reprocessing",18,4.66825748969424,61.8579203747996

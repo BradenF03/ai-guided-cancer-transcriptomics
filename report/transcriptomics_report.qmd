@@ -1,0 +1,3146 @@
+---
+title: "An AI-Guided Introduction to Cancer Transcriptomics in R"
+subtitle: "An Educational Case Study Using GEO Dataset GSE114332"
+author: "Braden Foulks (Learner), with ChatGPT (AI Tutor)"
+date: today
+bibliography: references.bib
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    embed-resources: true
+    fig-cap-location: bottom
+execute:
+  echo: false
+  warning: false
+  message: false
+  error: false
+---
+
+# Project Purpose and AI Assistance Disclosure {.unnumbered}
+
+This project was completed as a guided educational
+exercise to refresh my R programming
+skills and develop practical familiarity with
+bioinformatics and transcriptomic data analysis.
+
+ChatGPT generated the analytical code, proposed
+the workflow and statistical methodology, guided
+the interpretation of results, and drafted the
+accompanying scientific report.
+
+My role involved implementing the provided
+workflow in RStudio, executing the analyses,
+examining computational outputs, working through
+errors with guidance, and learning about the
+purpose and interpretation of each analytical step.
+
+This project is therefore not presented as
+independently conducted research or as evidence
+of independent mastery of the analytical
+methods described.
+
+Instead, it serves as an educational resource
+and a record of my ongoing development in
+R programming, bioinformatics, and computational
+biology.
+
+## Personal Learning Objectives {.unnumbered}
+
+I wanted to complete this project to refresh the R programming skills I developed during my undergraduate studies while expanding my skill set in preparation for a potential career in bioinformatics. I have a strong interest in interpreting biological data, identifying patterns, and drawing meaningful conclusions. I also find it personally rewarding to work through challenging problems and develop new skills along the way. Through this guided exercise, I hope to build a stronger foundation in R programming and gain a better understanding of bioinformatics workflows and analytical methods. My long-term goal is to develop the skills necessary to independently analyze relevant biological datasets, interpret my findings, and produce a similar scientific report on my own.
+
+# Abstract {.unnumbered}
+
+Cancer cell lines provide valuable experimental
+models for investigating disease-associated
+molecular characteristics, although transcriptional
+heterogeneity and technical variation can
+complicate biological interpretation.
+
+This guided educational analysis explored expression
+heterogeneity across ovarian cancer,
+gynecologic comparison, and breast-derived
+cell lines using publicly available RNA-seq
+data from GEO accession GSE114332.
+
+The original dataset contained 58,219 genomic
+features across 20 cell lines, of which
+11,728 features were retained following
+expression filtering.
+
+DESeq2 normalization, variance stabilization,
+principal component analysis, hierarchical
+clustering, highly variable feature analysis,
+reference annotation auditing, and functional
+enrichment were performed.
+
+Two samples with unusually low assigned
+expression counts were identified, motivating
+comparative analysis of the full and
+reduced datasets.
+
+Following sample exclusion and reprocessing,
+90% of the original top 50 variable features
+were retained.
+
+PECAM1 expression variance decreased by
+61.86%, whereas TSIX variance increased
+by 16.39%.
+
+Reference annotation auditing identified
+5,813 gene symbol discrepancies, including
+the identification of MAL2-AS1 as a
+highly variable feature originally labeled
+MAL2.
+
+Only 24% of the original top 200 variable
+features possessed the functional annotations
+and reference mappings required for
+Gene Ontology Biological Process enrichment.
+
+No enrichment terms achieved statistical
+significance following multiple-testing
+correction, although full and reduced
+fold enrichment values exhibited a
+Spearman correlation of approximately 0.954
+among shared terms.
+
+These findings highlight the importance
+of sample quality assessment, analytical
+sensitivity evaluation, and reference
+annotation validation when interpreting
+heterogeneous cancer transcriptomic datasets.
+
+**Keywords:** RNA sequencing, ovarian cancer,
+transcriptomics, DESeq2, gene expression
+heterogeneity, noncoding RNA, gene annotation,
+functional enrichment, bioinformatics
+
+# Introduction
+
+Ovarian cancer encompasses a heterogeneous group of malignancies
+characterized by distinct histological, genetic, and molecular
+features. Cancer-derived cell lines are widely used as experimental
+models to investigate disease mechanisms, evaluate therapeutic
+responses, and characterize molecular pathways under controlled
+laboratory conditions. However, the biological relevance of these
+models depends on how accurately they represent the molecular
+characteristics of the tumors from which they are derived.
+
+Previous genomic comparisons of ovarian cancer cell lines and
+primary tumor samples have demonstrated substantial differences
+in molecular profiles, highlighting the importance of informed
+cell line selection in experimental cancer research [@domcke2013].
+Characterizing transcriptional heterogeneity across cell line
+models may therefore provide useful insights into their molecular
+similarities and differences.
+
+RNA sequencing (RNA-seq) enables genome-wide characterization
+of transcriptional activity by quantifying RNA-derived sequences
+associated with annotated genomic features. Exploratory analysis
+of RNA-seq data can reveal global expression patterns, identify
+highly variable genes, and characterize relationships among
+biological samples.
+
+However, interpretation of transcriptomic data requires careful
+consideration of technical variability, differences in library
+size, normalization procedures, and gene annotation accuracy.
+Normalization and variance-stabilizing transformations can
+reduce the influence of library-size differences and
+mean-dependent variability on downstream exploratory analyses
+[@love2014].
+
+Gene annotation introduces an additional layer of complexity.
+Changes in reference databases, gene nomenclature, and identifier
+mapping can influence the interpretation of expression profiles
+and the biological processes represented in functional enrichment
+analyses. Consequently, evaluating the robustness of observed
+patterns to analytical decisions is an important component of
+transcriptomic data interpretation.
+
+This educational case study investigates publicly available RNA-seq data
+from a panel of 20 human cell lines representing ovarian cancer,
+gynecologic comparison models, and breast-derived cell lines.
+The dataset was obtained from the NCBI Gene Expression Omnibus
+(GEO) under accession GSE114332 and was originally published
+in association with the GENAVi gene expression analysis
+application [@gse114332; @reyes2019].
+
+The primary analytical objective of this guided exercise was to characterize
+transcriptional heterogeneity across the cell line panel and
+evaluate the robustness of observed expression patterns to
+sample quality, normalization, gene annotation, and feature
+selection.
+
+The specific objectives were to:
+
+1. Evaluate the integrity and quality characteristics of the
+   publicly available gene expression count matrix.
+
+2. Characterize global transcriptional relationships among
+   cell lines using principal component analysis and
+   hierarchical clustering.
+
+3. Identify highly variable genes and assess the stability
+   of their variance rankings following the exclusion of
+   samples with unusually low assigned read counts.
+
+4. Investigate selected genes exhibiting distinct expression
+   patterns or sensitivity to analytical decisions.
+
+5. Evaluate gene identifier mapping, annotation discrepancies,
+   and available sequencing metadata.
+
+6. Explore biological processes associated with highly
+   variable genes and assess the sensitivity of functional
+   enrichment results to feature selection and sample exclusion.
+
+This guided exercise was structured as an
+exploratory secondary analysis rather than a
+formal differential expression study.
+
+The educational emphasis was placed on developing
+familiarity with transcriptomic workflows,
+analytical transparency, reproducible research
+practices, and the distinction between descriptive
+expression patterns and statistically supported
+biological conclusions.
+
+# Materials and Methods
+
+## Data Acquisition and Study Design
+
+Publicly available RNA-seq data were obtained from the NCBI
+Gene Expression Omnibus under accession GSE114332, associated
+with BioProject PRJNA470980 and the GENAVi publication
+[@gse114332; @reyes2019].
+
+The supplementary file
+`GSE114332_all_cell_lines_ordered.csv.gz` was downloaded
+programmatically using the GEOquery package [@davis2007].
+The compressed CSV file was imported into R using the
+`read.csv()` and `gzfile()` functions.
+
+The original dataset contained 58,219 annotated genomic
+features and 20 cell line expression profiles. Seven columns
+contained feature annotation information, including gene
+symbols, Ensembl identifiers, chromosome assignments,
+genomic coordinates, strand orientation, and feature lengths.
+
+The remaining 20 columns contained gene-level assigned read
+counts. These columns were extracted to construct a count
+matrix, with genomic features represented by rows and cell
+lines represented by columns. Original versioned Ensembl
+identifiers were retained as row identifiers.
+
+Cell lines were provisionally classified into four groups:
+ovarian cancer, gynecologic comparison, breast cancer, and
+breast comparison. These classifications were used for
+descriptive visualization rather than formal statistical
+comparisons.
+
+All analyses were conducted in R version 4.4.1 using RStudio.
+The investigation began with the publicly available count
+matrix rather than raw sequencing reads. No independent
+sequence alignment or read-level quality assessment was
+performed.
+
+## Quality Control
+
+The count matrix was evaluated for missing values, negative
+values, non-integer counts, and duplicated Ensembl identifiers
+to assess its suitability for count-based transcriptomic
+analysis.
+
+Sample-level quality metrics were calculated using the
+unfiltered count matrix. Total assigned read counts were
+calculated by summing counts across all genomic features
+for each cell line. The number of detected features was
+calculated as the number of features with counts greater
+than zero.
+
+Sample metadata were constructed to associate each cell
+line with its provisional tissue classification, biological
+group, total assigned counts, and number of detected
+features. Metadata row identifiers were aligned with count
+matrix column identifiers to ensure consistent sample
+representation throughout the analysis.
+
+Two cell lines, FT33 and FT246, were flagged because their
+total assigned read counts were substantially lower than
+those of the remaining samples. These samples were retained
+in the primary analysis and excluded in a secondary
+sensitivity analysis to evaluate their influence on
+downstream expression patterns.
+
+The low-count designation was based on the observed
+distribution of assigned counts rather than a predetermined
+sequencing quality threshold. Low assigned counts were
+not considered sufficient evidence of sequencing failure.
+
+## Expression Filtering and Normalization
+
+Low-count genomic features were removed prior to normalization
+to reduce the influence of sparsely detected features on
+downstream exploratory analyses.
+
+Features were retained if they contained at least 10 assigned
+read counts in at least two of the 20 cell lines. This filtering
+criterion was applied using the rowSums() function in R.
+
+The filtered count matrix and corresponding sample metadata
+were used to construct a DESeqDataSet object with an intercept-only
+design formula (~1) using the DESeq2 package [@love2014].
+
+Sample-specific normalization factors were estimated using
+the DESeq2 median-of-ratios method. Normalized expression counts
+were calculated by dividing raw feature counts by the
+corresponding sample size factor.
+
+Normalized counts were calculated as:
+
+$$
+N_{ij} = \frac{K_{ij}}{s_j}
+$$
+
+where $N_{ij}$ is the normalized count, $K_{ij}$ is the
+raw count, and $s_j$ is the estimated size factor for
+sample $j$.
+
+Variance-stabilizing transformation (VST) was subsequently
+performed using the varianceStabilizingTransformation()
+function with blind = TRUE. This transformation was used
+to reduce mean-dependent variability and generate expression
+values suitable for exploratory multivariate analyses.
+
+A reduced dataset was constructed by excluding FT33 and FT246
+while retaining the same filtered genomic features. Size
+factors and variance-stabilizing transformations were
+recalculated for the reduced dataset.
+
+Maintaining a consistent feature set allowed the influence
+of sample exclusion and subsequent reprocessing to be
+evaluated without introducing additional differences in
+feature filtering.
+
+No formal differential expression testing was performed.
+
+The feature retention criterion was defined as:
+
+$$
+\sum_{j=1}^{20} I(K_{ij} \geq 10) \geq 2
+$$
+
+where $K_{ij}$ represents the raw count for feature $i$
+in sample $j$, and $I$ is an indicator function.
+
+## Exploratory Transcriptomic Analysis
+
+Principal component analysis (PCA) was performed on
+variance-stabilized expression values using the plotPCA()
+function in DESeq2. The 500 features exhibiting the highest
+expression variance across samples were selected for PCA
+within each dataset.
+
+Sample coordinates corresponding to the first two principal
+components were extracted and visualized using ggplot2.
+The percentage of total variance explained by each principal
+component was included in the corresponding axis label.
+
+Samples were colored according to their provisional biological
+group to facilitate descriptive comparisons of transcriptional
+relationships.
+
+PCA was performed separately on the full and reduced datasets.
+Feature selection and principal component calculations were
+repeated following sample exclusion. Consequently, principal
+component coordinates from the two analyses were not treated
+as directly interchangeable.
+
+Hierarchical clustering was performed using the complete
+variance-stabilized expression matrix containing all 11,728
+retained genomic features.
+
+The expression matrix was transposed to represent cell lines
+as rows and genomic features as columns. Pairwise Euclidean
+distances between samples were calculated using the dist()
+function in R.
+
+The Euclidean distance between samples $a$ and $b$ was
+calculated as:
+
+$$
+d(a,b) = \sqrt{\sum_{i=1}^{p}(x_{ia}-x_{ib})^2}
+$$
+
+where $x_{ia}$ and $x_{ib}$ represent the variance-stabilized
+expression values of feature $i$ in samples $a$ and $b$,
+respectively, and $p$ represents the number of retained features.
+
+Agglomerative hierarchical clustering was performed using
+the hclust() function with Ward's minimum variance method
+(method = "ward.D2"). Resulting sample relationships were
+visualized as dendrograms.
+
+Clustering was conducted separately for the full and reduced
+datasets to evaluate whether major sample relationships
+persisted following the exclusion of FT33 and FT246.
+
+## Highly Variable Gene Analysis
+
+Feature-level expression variance was calculated across
+samples using variance-stabilized expression values and
+the var() function in R.
+
+Feature-level sample variance was calculated as:
+
+$$
+s_i^2 = \frac{1}{n-1}\sum_{j=1}^{n}(x_{ij}-\bar{x}_i)^2
+$$
+
+where $x_{ij}$ represents the variance-stabilized expression
+of feature $i$ in sample $j$, $\bar{x}_i$ represents its
+mean expression across samples, and $n$ represents the
+number of samples.
+
+Features were ranked in descending order of expression
+variance. The 50 most variable features in the full dataset
+were selected for visualization using heatmaps.
+
+Expression values were standardized independently for each
+feature using Z-score transformation to facilitate comparisons
+of relative expression patterns across samples.
+
+Feature-level Z-scores were calculated as:
+
+$$
+z_{ij} = \frac{x_{ij}-\bar{x}_i}{s_i}
+$$
+
+where $s_i$ represents the sample standard deviation of
+feature $i$. Standardization was performed separately
+within each heatmap dataset.
+
+Heatmaps were generated using the pheatmap package.
+Hierarchical clustering of both samples and genomic features
+was performed using Euclidean distances and Ward's minimum
+variance method. Sample group classifications were included
+as column annotations.
+
+Three heatmap analyses were performed:
+
+1. The 50 most variable features in the full dataset.
+
+2. The original 50 features evaluated in the reduced dataset
+   following sample exclusion and reprocessing.
+
+3. The 50 most variable features independently re-ranked
+   within the reduced dataset.
+
+Feature identifiers were matched to the original dataset
+annotations. Updated display labels were subsequently
+generated following the gene annotation audit.
+
+Variance rankings were compared between the full and reduced
+datasets to identify retained, gained, and lost features.
+Absolute rank changes and percentage changes in expression
+variance were calculated to characterize sensitivity to
+sample exclusion.
+
+## Targeted Gene Expression Analysis
+
+Selected genomic features were investigated to characterize
+expression patterns that exhibited sensitivity to sample
+exclusion, persistent expression variability, or gene
+annotation discrepancies.
+
+PECAM1 was selected because its variance ranking changed
+substantially following sample exclusion. MAL2-AS1 and TSIX
+were selected because they remained highly variable in both
+datasets. MAL2 and XIST were subsequently investigated because
+of their respective annotation or biological relationships
+with these features.
+
+For each selected feature, expression values were retrieved
+using the original versioned Ensembl identifier. Raw counts,
+normalized counts, variance-stabilized expression values,
+sample size factors, and sample-level assigned count totals
+were examined.
+
+The proportional representation of selected features within
+individual samples was calculated by dividing their raw
+counts by the total assigned counts in the corresponding
+unfiltered sample.
+
+For PECAM1 and TSIX, expression variance was evaluated under
+three analytical conditions:
+
+1. The original variance-stabilized dataset.
+
+2. The original transformed expression values after removing
+   FT33 and FT246 without additional reprocessing.
+
+3. The reduced dataset following recalculation of normalization
+   factors and variance-stabilizing transformation.
+
+This comparison was used to distinguish the numerical effects
+of sample removal from subsequent reprocessing. The resulting
+decomposition was interpreted as a descriptive computational
+comparison rather than a causal attribution.
+
+The relationship between MAL2 and MAL2-AS1 expression was
+evaluated using Pearson correlation coefficients. Correlations
+were calculated for the full dataset, the exclusion-only
+dataset, the reprocessed reduced dataset, and the ovarian
+cancer subgroup.
+
+TSIX expression distributions were examined using histograms
+and descriptive expression categories. Variance-stabilized
+expression values were categorized as low (less than or equal
+to 5), intermediate (greater than 5 and less than or equal
+to 10), or high (greater than 10).
+
+These thresholds were exploratory and were not established
+biological or clinically validated expression cutoffs.
+
+Because XIST did not satisfy the initial feature filtering
+criterion, its expression was investigated using raw counts
+from the original count matrix. Detection sensitivity was
+evaluated using minimum count thresholds of 1, 2, 3, 5,
+and 10 assigned reads.
+
+All targeted gene analyses were descriptive. No causal
+relationships or statistically significant differential
+expression were inferred.
+
+## Gene Annotation and Methodology Audit
+
+Original sample-level metadata were retrieved from GEO using
+the GEOquery package [@davis2007]. Available sample titles,
+cell line identifiers, biological classifications, sequencing
+platform information, library preparation descriptions,
+and data processing protocols were examined.
+
+Cell line identifiers from the expression matrix and GEO
+metadata were standardized by converting characters to
+uppercase and removing non-alphanumeric characters.
+Standardized identifiers were compared to identify matching
+and unmatched sample records.
+
+Potential matches involving inconsistent cell line names
+were recorded separately and were not treated as verified
+sample identities.
+
+Available sequencing and processing descriptions were
+examined for differences in sequencing platforms, library
+preparation procedures, alignment software, feature counting
+software, and reference annotation versions.
+
+Gene identifier mapping was performed using AnnotationDbi
+version 1.68.0 and the human annotation database org.Hs.eg.db
+version 3.20.0 [@pages2024; @carlson2024].
+
+Original versioned Ensembl identifiers were preserved.
+Terminal numerical version suffixes were removed to generate
+stable Ensembl identifiers for reference database queries.
+Identifiers containing pseudoautosomal Y chromosome suffixes
+were identified separately.
+
+Reference annotations were retrieved using Ensembl identifiers
+as query keys. Retrieved annotation fields included official
+gene symbols, gene names, Entrez Gene identifiers, and
+reference gene types.
+
+Features were classified as uniquely mapped, ambiguously
+mapped, or unmapped according to the number of annotation
+records returned. Reference annotations were assigned only
+to features with unique mappings.
+
+Original gene symbols were compared with corresponding
+reference symbols to identify annotation discrepancies.
+Mapping coverage, symbol agreement, and feature retention
+were summarized across the original and filtered datasets.
+
+The annotation status and reference gene types of the 50
+most variable features were examined separately.
+
+Updated heatmap labels were generated using reference gene
+symbols where unique mappings were available. Original
+symbols were retained when suitable reference annotations
+were unavailable. Original Ensembl identifiers were appended
+where necessary to distinguish duplicated display labels.
+
+Heatmaps were regenerated using updated labels, and their
+gene and sample clustering objects were compared with the
+original clustering objects to verify that annotation changes
+did not alter the underlying expression-based relationships.
+
+## Functional Enrichment Analysis
+
+Gene Ontology (GO) Biological Process over-representation
+analysis was performed using clusterProfiler version 4.14.6
+[@xu2024; @wu2021].
+
+The enrichment background was constructed from genomic
+features that satisfied the initial expression filtering
+criterion and possessed unique reference mappings with
+available Entrez Gene identifiers.
+
+The 200 most variable features in the full dataset were
+selected for the primary enrichment analysis. Additional
+analyses using the 50 and 100 most variable features were
+performed to evaluate sensitivity to feature selection.
+
+Selected features were mapped to Entrez Gene identifiers
+using the same annotation criteria applied to the background.
+Duplicate Entrez identifiers were removed, and selected
+gene lists were verified to be subsets of the background.
+
+GO annotations were retrieved from org.Hs.eg.db using
+the GOALL and ONTOLOGYALL annotation fields. Genes without
+available Biological Process annotations were excluded
+from the effective enrichment background and selected
+gene lists.
+
+Mapping coverage and Biological Process annotation coverage
+were calculated for each selected feature list and the
+background.
+
+Over-representation analysis was performed using the
+enrichGO() function with Biological Process ontology,
+Entrez Gene identifiers, and the explicitly defined
+annotation-compatible background.
+
+Minimum and maximum gene set sizes were specified as
+10 and 500 genes, respectively. Raw P-value and Q-value
+cutoffs were set to 1 to retain the returned enrichment
+results for subsequent evaluation.
+
+Statistical significance was evaluated using
+Benjamini-Hochberg-adjusted P-values, with an adjusted
+P-value threshold of 0.05.
+
+A fourth enrichment analysis was performed using the
+200 most variable features independently ranked within
+the reduced dataset. The same annotation database,
+background, and enrichment parameters were maintained.
+
+Enrichment robustness was evaluated by comparing selected
+features, annotated gene lists, returned GO terms, fold
+enrichment values, and raw P-values between the full
+and reduced analyses.
+
+Spearman rank correlation coefficients were calculated
+for fold enrichment values and raw P-values among GO
+terms shared between the two analyses.
+
+The leading GO term from the primary analysis was
+examined by manually reproducing its expected overlap,
+fold enrichment, and hypergeometric P-value. Multiple
+testing correction was also independently reproduced
+using the p.adjust() function in R.
+
+Fold enrichment was calculated as:
+
+$$
+FE = \frac{k/n}{K/N}
+$$
+
+where $k$ represents the number of selected genes associated
+with a GO term, $n$ represents the number of selected genes
+in the effective analysis, $K$ represents the number of
+background genes associated with the term, and $N$ represents
+the effective background size.
+
+The expected overlap under random sampling was calculated as:
+
+$$
+E(k) = \frac{nK}{N}
+$$
+
+The probability of observing at least $k$ overlapping genes
+under the hypergeometric distribution was calculated as:
+
+$$
+P(X \geq k) =
+\sum_{x=k}^{\min(K,n)}
+\frac{\binom{K}{x}\binom{N-K}{n-x}}
+{\binom{N}{n}}
+$$
+
+Multiple testing correction was applied to the enrichment
+terms returned by clusterProfiler. Terms with zero observed
+overlap were not included in the returned results.
+
+The enrichment analyses were interpreted as exploratory
+evaluations of highly variable features rather than
+pathway analyses of statistically significant differentially
+expressed genes.
+
+## Computational Environment
+
+All computational analyses were conducted in R version 4.4.1
+using RStudio. The primary software packages and corresponding
+versions are summarized in the following table.
+
+| Software | Version | Analytical purpose |
+|---|---|---|
+| R | 4.4.1 | Statistical computing |
+| GEOquery | 2.74.0 | GEO data and metadata acquisition |
+| DESeq2 | 1.46.0 | Normalization and variance stabilization |
+| ggplot2 | 4.0.3 | Data visualization |
+| pheatmap | 1.0.13 | Heatmap visualization and clustering |
+| clusterProfiler | 4.14.6 | Functional enrichment analysis |
+| AnnotationDbi | 1.68.0 | Gene identifier mapping |
+| org.Hs.eg.db | 3.20.0 | Human gene annotation |
+| Quarto | 1.11.9 | Scientific report generation |
+
+The computational workflow was organized into seven
+sequential R scripts covering data acquisition, quality
+control, filtering and normalization, exploratory analysis,
+targeted gene expression analysis, annotation auditing,
+and functional enrichment.
+
+Intermediate analytical results were exported as CSV files,
+processed expression objects were retained in RDS format,
+and publication-style figures were exported in PNG format.
+
+The scientific report was constructed using Quarto to
+integrate methodological descriptions, analytical results,
+mathematical equations, figures, and scientific references.
+
+# Results
+
+## Dataset Characteristics and Quality Control
+```{r}
+#| label: tbl-sample-qc
+#| tbl-cap: "Sample-level quality control metrics and full-dataset DESeq2 size factors."
+
+qc_table <- read.csv(
+  "../results/quality_control_summary.csv"
+)
+
+normalization_table <- read.csv(
+  "../results/normalization_summary.csv"
+)
+
+combined_qc <- merge(
+  qc_table,
+  normalization_table,
+  by = "Cell_Line"
+)
+
+stopifnot(
+  nrow(combined_qc) == 20,
+  !anyNA(combined_qc),
+  anyDuplicated(combined_qc$Cell_Line) == 0,
+  setequal(combined_qc$Cell_Line, qc_table$Cell_Line),
+  setequal(combined_qc$Cell_Line, normalization_table$Cell_Line)
+)
+
+combined_qc <- combined_qc[
+  order(combined_qc$Total_Counts),
+]
+
+combined_qc$QC_Status <- ifelse(
+  combined_qc$Cell_Line %in% c("FT33", "FT246"),
+  "Low assigned counts",
+  "Not flagged"
+)
+
+combined_qc$Total_Counts <- format(
+  combined_qc$Total_Counts,
+  big.mark = ",",
+  trim = TRUE
+)
+
+combined_qc$Detected_Genes <- format(
+  combined_qc$Detected_Genes,
+  big.mark = ",",
+  trim = TRUE
+)
+
+combined_qc$Size_Factor <- sprintf(
+  "%.4f",
+  combined_qc$Size_Factor
+)
+
+knitr::kable(
+  combined_qc,
+  col.names = c(
+    "Cell line",
+    "Assigned counts",
+    "Detected features",
+    "Size factor",
+    "QC status"
+  ),
+  row.names = FALSE,
+  align = c("l", "r", "r", "r", "l")
+)
+```
+
+Sample-level assigned counts, detected feature counts,
+and full-dataset normalization factors are summarized
+in @tbl-sample-qc. FT33 and FT246 exhibited both the
+lowest assigned counts and the smallest estimated
+size factors.
+
+```{r}
+#| label: tbl-filtering
+#| tbl-cap: "Summary of genomic feature retention following expression filtering."
+
+filtering_table <- read.csv(
+  "../results/filtering_summary.csv"
+)
+
+filtering_display <- data.frame(
+  Metric = c(
+    "Original features",
+    "Retained features",
+    "Excluded features",
+    "Percentage retained",
+    "Percentage excluded"
+  ),
+  Value = c(
+    format(filtering_table$Original_Genes, big.mark = ","),
+    format(filtering_table$Retained_Genes, big.mark = ","),
+    format(filtering_table$Removed_Genes, big.mark = ","),
+    sprintf("%.2f%%", filtering_table$Percent_Retained),
+    sprintf("%.2f%%", 100 - filtering_table$Percent_Retained)
+  )
+)
+
+knitr::kable(
+  filtering_display,
+  row.names = FALSE,
+  align = c("l", "r")
+)
+```
+
+The overall feature retention and exclusion outcomes
+are summarized in @tbl-filtering.
+
+## Principal Component Analysis
+
+Principal component analysis of the full 20-sample
+dataset revealed substantial transcriptional
+heterogeneity across the cell line panel.
+
+The first principal component explained approximately
+24.2% of the total variance represented in the PCA,
+while the second principal component explained 12.1%.
+
+Together, these components accounted for approximately
+36.3% of the variance.
+
+IOSE11, IOSE4, and EEC16 exhibited relatively similar
+transcriptional profiles, whereas FT33 and FT246
+occupied a distinct region of the PCA projection.
+
+Ovarian cancer and breast-derived cell lines exhibited
+heterogeneous distributions without complete separation
+according to their provisional biological classifications.
+
+![Principal component analysis of variance-stabilized expression across all 20 cell lines using the 500 most variable features.](../figures/PCA_all_cell_lines.png){#fig-pca-full width=100%}
+
+Following the exclusion of FT33 and FT246, principal
+component analysis was repeated using the reprocessed
+18-sample dataset.
+
+The first and second principal components explained
+approximately 27.1% and 11.3% of the variance,
+respectively, accounting for a combined 38.4%.
+
+The grouping of IOSE11, IOSE4, and EEC16 remained
+apparent following sample exclusion.
+
+However, complete separation according to tissue
+origin or provisional cancer classification was
+not observed.
+
+![Principal component analysis following the exclusion of FT33 and FT246 and recalculation of normalization and variance-stabilized expression values.](../figures/PCA_excluding_low_depth.png){#fig-pca-reduced width=100%}
+
+Comparison of @fig-pca-full and @fig-pca-reduced
+indicated that several major transcriptional
+relationships persisted following sample exclusion.
+
+Because principal components and highly variable
+feature selections were recalculated separately,
+the principal component coordinates were not
+directly comparable between datasets.
+
+## Hierarchical Clustering
+
+Hierarchical clustering was performed using
+variance-stabilized expression values from all
+11,728 retained genomic features.
+
+In the full dataset, FT33 and FT246 formed a distinct
+branch, consistent with their separation from other
+cell lines in the PCA projection.
+
+IOSE11, IOSE4, and EEC16 also exhibited relatively
+similar expression profiles and clustered together.
+
+Several additional relationships were observed,
+including the grouping of HEY with ES2 and OAW42
+with RMGII.
+
+![Hierarchical clustering of all 20 cell lines using Euclidean distances calculated across 11,728 variance-stabilized genomic features and Ward's minimum variance clustering method.](../figures/Clustering_all_cell_lines.png){#fig-clustering-full width=100%}
+
+Following the exclusion of FT33 and FT246,
+hierarchical clustering was repeated using the
+reprocessed expression matrix.
+
+Several relationships observed in the original
+dendrogram persisted, including the grouping of
+IOSE11, IOSE4, and EEC16, as well as the HEY-ES2
+and OAW42-RMGII relationships.
+
+![Hierarchical clustering of the reduced 18-sample dataset following sample exclusion and recalculation of variance-stabilized expression values.](../figures/Clustering_excluding_low_depth.png){#fig-clustering-reduced width=100%}
+
+Qualitative comparison of @fig-clustering-full and
+@fig-clustering-reduced indicated that several major
+transcriptional relationships were preserved following
+sample exclusion and reprocessing.
+
+These observations provided descriptive evidence of
+clustering stability but did not constitute formal
+statistical validation of individual clusters.
+
+## Highly Variable Gene Expression
+
+Ranking genomic features according to their variance-
+stabilized expression variance identified substantial
+heterogeneity across the cell line panel.
+
+The 50 most variable features were selected to visualize
+relative expression patterns across the 20 cell lines.
+
+Hierarchical clustering of standardized expression values
+identified groups of features exhibiting similar expression
+patterns and groups of cell lines exhibiting similar
+transcriptional profiles.
+
+IOSE11, IOSE4, and EEC16 clustered together, consistent
+with the relationships observed during PCA and hierarchical
+clustering of the complete filtered expression matrix.
+
+Several highly variable features exhibited contrasting
+expression patterns between these gynecologic comparison
+models and other cell lines.
+
+However, expression patterns did not demonstrate complete
+separation according to the provisional biological
+classifications.
+
+![Hierarchical clustering of the 50 most variable genomic features across all 20 cell lines. Expression values represent feature-level Z-scores calculated from variance-stabilized expression values. Gene labels incorporate the reference annotation audit.](../figures/Heatmap_top50_all_cell_lines_updated.png){#fig-heatmap-full width=100%}
+
+To evaluate the influence of sample exclusion while
+maintaining a consistent feature selection, the original
+50 most variable features were visualized using the
+reprocessed reduced dataset.
+
+Several expression patterns observed in the full dataset
+persisted following the exclusion of FT33 and FT246.
+
+The grouping of IOSE11, IOSE4, and EEC16 remained apparent,
+along with several relationships among ovarian cancer
+and breast-derived cell lines.
+
+Comparison of @fig-heatmap-full and
+@fig-heatmap-fixed-reduced indicated that several
+major expression patterns were not dependent on the
+inclusion of the two flagged samples.
+
+Feature-level Z-scores were recalculated separately
+within each dataset. Consequently, individual heatmap
+colors were interpreted relative to the corresponding
+feature's expression distribution within that dataset.
+
+![Expression patterns of the original 50 most variable genomic features following the exclusion of FT33 and FT246 and recalculation of normalization and variance-stabilized expression values.](../figures/Heatmap_top50_fixed_reduced_updated.png){#fig-heatmap-fixed-reduced width=100%}
+
+Expression variance was subsequently recalculated
+across the reduced dataset, and the 50 most variable
+features were independently re-ranked.
+
+Of the original 50 most variable features, 45 remained
+within the reduced top 50, corresponding to a retention
+rate of 90%.
+
+Five features were no longer represented among the
+50 highest-ranked features, while five previously
+lower-ranked features entered the reduced top 50.
+
+The independently re-ranked heatmap retained several
+major expression patterns observed in the original
+and fixed-feature reduced heatmaps.
+
+These observations indicated substantial descriptive
+stability in highly variable feature selection following
+sample exclusion and reprocessing, although individual
+feature rankings exhibited different degrees of
+sensitivity.
+
+![Hierarchical clustering of the 50 most variable genomic features independently re-ranked within the reduced 18-sample dataset.](../figures/Heatmap_top50_independent_reduced_updated.png){#fig-heatmap-reranked-reduced width=100%}
+
+```{r}
+#| label: tbl-feature-retention
+#| tbl-cap: "Comparison of the 50 most variable genomic features in the full and reduced datasets."
+
+rank_table <- read.csv(
+  "../results/gene_rank_comparison.csv"
+)
+
+retained_count <- sum(
+  rank_table$Status == "Retained"
+)
+
+original_only_count <- sum(
+  rank_table$Status == "Original only"
+)
+
+reduced_only_count <- sum(
+  rank_table$Status == "Reduced only"
+)
+
+retention_percent <- 100 * retained_count /
+  (retained_count + original_only_count)
+
+jaccard_similarity <- retained_count /
+  (retained_count + original_only_count +
+     reduced_only_count)
+
+retention_display <- data.frame(
+  Metric = c(
+    "Original top features",
+    "Reduced top features",
+    "Shared features",
+    "Original only",
+    "Reduced only",
+    "Total unique features",
+    "Retention rate",
+    "Jaccard similarity"
+  ),
+  Value = c(
+    retained_count + original_only_count,
+    retained_count + reduced_only_count,
+    retained_count,
+    original_only_count,
+    reduced_only_count,
+    nrow(rank_table),
+    sprintf("%.2f%%", retention_percent),
+    sprintf("%.4f", jaccard_similarity)
+  )
+)
+
+knitr::kable(
+  retention_display,
+  row.names = FALSE,
+  align = c("l", "r")
+)
+```
+
+Feature selection stability is summarized in
+@tbl-feature-retention. The Jaccard similarity
+between the full and reduced top 50 feature lists
+was approximately 0.818, indicating substantial
+overlap between the two selections.
+
+Individual features exhibited different degrees of
+sensitivity to sample exclusion and reprocessing.
+
+Among the five features that were no longer represented
+in the reduced top 50, PECAM1 exhibited the largest
+decline in relative variance ranking, decreasing from
+rank 42 to rank 747.
+
+PECAM1 expression variance decreased from approximately
+12.24 to 4.67, corresponding to a reduction of 61.86%.
+
+In contrast, some features exhibited declines in
+relative variance ranking despite increases in their
+absolute expression variance. For example, TMEM246-AS1
+increased in variance by approximately 8.56% while
+declining from rank 49 to rank 56.
+
+These observations demonstrated that changes in relative
+variance ranking did not necessarily correspond to
+changes in absolute expression variance.
+
+The substantial sensitivity of PECAM1, together with
+the persistent variability of MAL2-AS1 and TSIX,
+provided the rationale for subsequent targeted
+gene expression investigations.
+
+```{r}
+#| label: tbl-rank-changes
+#| tbl-cap: "Genomic features entering or leaving the top 50 variance rankings following sample exclusion and reprocessing."
+
+rank_table <- read.csv(
+  "../results/gene_rank_comparison.csv"
+)
+
+annotation_table <- read.csv(
+  "../results/gene_annotation_audit.csv"
+)
+
+changed_features <- rank_table[
+  rank_table$Status != "Retained",
+]
+
+annotation_matches <- match(
+  changed_features$Ensembl_ID,
+  annotation_table$Original_Ensembl_ID
+)
+
+stopifnot(
+  nrow(changed_features) == 10,
+  !anyNA(annotation_matches)
+)
+
+changed_features$Display_Symbol <-
+  annotation_table$Display_Symbol[
+    annotation_matches
+  ]
+
+rank_display <- changed_features[, c(
+  "Display_Symbol",
+  "Full_Rank",
+  "Reduced_Rank",
+  "Rank_Change",
+  "Variance_Change_Percent",
+  "Status"
+)]
+
+rank_display$Variance_Change_Percent <- sprintf(
+  "%+.2f%%",
+  rank_display$Variance_Change_Percent
+)
+
+knitr::kable(
+  rank_display,
+  col.names = c(
+    "Gene label",
+    "Full rank",
+    "Reduced rank",
+    "Rank change",
+    "Variance change",
+    "Status"
+  ),
+  row.names = FALSE,
+  align = c("l", "r", "r", "r", "r", "l")
+)
+```
+
+Individual features entering or leaving the top 50
+are summarized in @tbl-rank-changes.
+
+Positive rank changes indicate movement toward
+higher relative variance rankings, while negative
+values indicate movement toward lower rankings.
+
+Gene display labels were obtained from the annotation
+audit, with original dataset labels retained where
+an unambiguous reference label was unavailable.
+
+All five features entering the reduced top 50
+exhibited increases in expression variance, ranging
+from approximately 14.62% to 18.49%.
+
+## Targeted Gene Expression Analysis
+
+### PECAM1
+
+PECAM1 (ENSG00000261371.5) was investigated because
+of its substantial decline in relative expression
+variance ranking following sample exclusion.
+
+In the full dataset, FT246 and FT33 exhibited the
+highest variance-stabilized PECAM1 expression values,
+approximately 13.37 and 13.01, respectively.
+
+These samples also exhibited the highest normalized
+PECAM1 counts, despite containing the lowest total
+assigned counts across the cell line panel.
+
+PECAM1 represented approximately 0.944% and 0.736%
+of total assigned counts in FT246 and FT33,
+respectively.
+
+The proportional representation of PECAM1 in FT246
+was approximately 44 times greater than that observed
+in UWB1_289, which exhibited the next highest
+proportional representation.
+
+These observations indicated that elevated relative
+PECAM1 representation was already apparent in the
+original count data and was not solely introduced
+by normalization.
+
+![Variance-stabilized PECAM1 expression across all 20 cell lines. FT33 and FT246 are distinguished by their flagged sample status.](../figures/PECAM1_expression.png){#fig-pecam1-expression width=100%}
+
+To distinguish the numerical influence of sample
+exclusion from subsequent reprocessing, PECAM1
+expression variance was evaluated under three
+analytical conditions.
+
+Expression variance decreased from 12.239 in the
+original dataset to 4.357 following the removal
+of FT33 and FT246 without additional reprocessing,
+corresponding to a reduction of approximately 64.40%.
+
+Following recalculation of normalization factors
+and variance-stabilized expression values, PECAM1
+variance increased slightly to 4.668.
+
+The final reduction in expression variance relative
+to the original dataset was approximately 61.86%.
+
+These results indicated that sample removal accounted
+for the majority of the numerical reduction in
+PECAM1 expression variance, while subsequent
+reprocessing partially offset this reduction.
+
+The analysis could not establish whether the elevated
+relative PECAM1 expression in FT33 and FT246 reflected
+biological characteristics, technical differences,
+or a combination of these factors.
+
+```{r}
+#| label: tbl-pecam1-variance
+#| tbl-cap: "PECAM1 expression variance under three sample inclusion and processing conditions."
+
+pecam1_variance_table <- read.csv(
+  "../results/PECAM1_variance_comparison.csv"
+)
+
+pecam1_variance_display <- pecam1_variance_table
+
+pecam1_variance_display$Variance <- sprintf(
+  "%.4f",
+  pecam1_variance_display$Variance
+)
+
+pecam1_variance_display$Percent_Reduction <- sprintf(
+  "%.2f%%",
+  pecam1_variance_display$Percent_Reduction
+)
+
+knitr::kable(
+  pecam1_variance_display,
+  col.names = c(
+    "Analytical condition",
+    "Samples",
+    "Expression variance",
+    "Variance reduction"
+  ),
+  row.names = FALSE,
+  align = c("l", "r", "r", "r")
+)
+```
+
+The numerical effects of sample exclusion and
+subsequent reprocessing are summarized in
+@tbl-pecam1-variance.
+
+The difference between the exclusion-only and
+reprocessed conditions illustrates that recalculation
+of the normalization and transformation procedures
+partially offset the variance reduction associated
+with sample removal.
+
+This sequential computational comparison represents
+a path-dependent decomposition rather than a causal
+attribution of biological or technical effects.
+
+### MAL2 and MAL2-AS1
+
+Investigation of a highly variable feature originally
+labeled MAL2 identified two distinct Ensembl identifiers
+associated with the same gene symbol in the source
+dataset.
+
+Reference annotation identified ENSG00000147676.13
+as the protein-coding gene MAL2 and ENSG00000253972.5
+as the noncoding RNA MAL2-AS1.
+
+The two features occupied overlapping genomic regions
+on chromosome 8 and were located on opposite DNA
+strands.
+
+MAL2-AS1 exhibited substantially greater expression
+variance than MAL2 across the cell line panel.
+
+In the full dataset, MAL2 and MAL2-AS1 exhibited
+expression variances of approximately 1.32 and 19.25,
+respectively.
+
+Following sample exclusion and reprocessing, these
+values increased to approximately 1.33 and 22.23,
+corresponding to increases of 0.92% and 15.48%,
+respectively.
+
+MAL2-AS1 increased from rank 9 to rank 6 in the
+relative variance rankings, indicating that its
+high expression variability persisted following
+the exclusion of FT33 and FT246.
+
+These findings demonstrated the importance of
+distinguishing the two genomic features when
+interpreting expression variability.
+
+Pearson correlation analysis identified a positive
+association between variance-stabilized MAL2 and
+MAL2-AS1 expression across the full cell line panel
+(r = 0.6631).
+
+Following the exclusion of FT33 and FT246 without
+additional reprocessing, the correlation increased
+to 0.7462.
+
+Subsequent recalculation of normalization factors
+and variance-stabilized expression values produced
+a correlation of 0.7512.
+
+The majority of the numerical increase in correlation
+therefore occurred during sample exclusion rather
+than subsequent reprocessing.
+
+Analysis restricted to the 12 provisionally classified
+ovarian cancer cell lines also identified a positive
+correlation (r = 0.6252).
+
+The persistence of a positive association within
+this subgroup indicated that the observed relationship
+was not exclusively dependent on the inclusion of
+gynecologic comparison and breast-derived cell lines.
+
+![Relationship between variance-stabilized MAL2 and MAL2-AS1 expression across the full cell line panel. Colors indicate provisional biological classifications, while point shapes distinguish flagged samples. The dashed line represents a fitted linear relationship.](../figures/MAL2_MAL2-AS1_correlation.png){#fig-mal2-correlation width=100%}
+
+As illustrated in @fig-mal2-correlation, MAL2-AS1
+expression varied considerably across the cell line
+panel.
+
+Elevated MAL2-AS1 expression was not restricted to
+cancer-derived cell lines, as relatively high
+expression was also observed in MCF10A, a breast
+epithelial comparison model.
+
+Although the positive correlation between MAL2 and
+MAL2-AS1 was consistent across multiple analytical
+conditions, the observed association did not establish
+a direct regulatory relationship between the two genes.
+
+Their overlapping genomic organization also emphasized
+the importance of considering gene annotation,
+library strandedness, and read assignment procedures
+when interpreting expression measurements.
+
+```{r}
+#| label: tbl-mal2-correlation
+#| tbl-cap: "Pearson correlation between MAL2 and MAL2-AS1 expression under four analytical conditions."
+
+mal2_correlation_table <- read.csv(
+  "../results/MAL2_correlation_comparison.csv"
+)
+
+mal2_correlation_display <- mal2_correlation_table
+
+mal2_correlation_display$Pearson_R <- sprintf(
+  "%.4f",
+  mal2_correlation_display$Pearson_R
+)
+
+knitr::kable(
+  mal2_correlation_display,
+  col.names = c(
+    "Analytical condition",
+    "Samples",
+    "Pearson r"
+  ),
+  row.names = FALSE,
+  align = c("l", "r", "r")
+)
+```
+
+Correlation coefficients across the four analytical
+conditions are summarized in @tbl-mal2-correlation.
+
+The positive association persisted across all
+conditions examined, although its magnitude varied
+according to sample inclusion and processing.
+
+These comparisons provide descriptive evidence
+of association stability rather than independent
+validation of a regulatory relationship.
+
+### TSIX and XIST
+
+TSIX (ENSG00000270641.1) was investigated because
+of its persistent high expression variability
+across the cell line panel.
+
+The feature increased from rank 4 in the full
+dataset to rank 2 following sample exclusion
+and reprocessing.
+
+Expression variance increased from approximately
+22.65 to 26.37, corresponding to an increase
+of 16.39%.
+
+The distribution of variance-stabilized TSIX
+expression exhibited a separation between
+relatively low and high expression values,
+with comparatively few intermediate observations.
+
+Using descriptive expression thresholds, nine
+cell lines were classified as having low expression,
+two as having intermediate expression, and nine
+as having high expression.
+
+FT33 and FT246 were the only cell lines assigned
+to the intermediate expression category.
+
+Among the 12 provisionally classified ovarian
+cancer cell lines, seven exhibited low expression
+and five exhibited high expression.
+
+These categories were exploratory and did not
+represent validated biological expression
+thresholds or formal statistical evidence of
+bimodality.
+
+![Distribution of variance-stabilized TSIX expression across the 20 cell lines.](../figures/TSIX_expression_distribution.png){#fig-tsix-distribution width=100%}
+
+As illustrated in @fig-tsix-distribution, TSIX
+expression exhibited substantial heterogeneity
+across the cell line panel.
+
+Removal of FT33 and FT246 without additional
+reprocessing increased TSIX expression variance
+from approximately 22.653 to 25.083.
+
+Subsequent recalculation of normalization factors
+and variance-stabilized expression values further
+increased variance to approximately 26.365.
+
+Sample exclusion accounted for approximately 65.46%
+of the net numerical increase in variance, while
+subsequent reprocessing accounted for approximately
+34.54%.
+
+In contrast to PECAM1, for which sample exclusion
+and reprocessing produced opposing changes in
+variance, both computational steps increased
+TSIX expression variance.
+
+These results demonstrated that individual genomic
+features responded differently to sample exclusion
+and subsequent expression reprocessing.
+
+```{r}
+#| label: tbl-tsix-variance
+#| tbl-cap: "TSIX expression variance under three sample inclusion and processing conditions."
+
+tsix_variance_table <- read.csv(
+  "../results/TSIX_variance_comparison.csv"
+)
+
+tsix_variance_display <- tsix_variance_table
+
+tsix_variance_display$Variance <- sprintf(
+  "%.4f",
+  tsix_variance_display$Variance
+)
+
+tsix_variance_display$Percent_Change <- sprintf(
+  "%+.2f%%",
+  tsix_variance_display$Percent_Change
+)
+
+knitr::kable(
+  tsix_variance_display,
+  col.names = c(
+    "Analytical condition",
+    "Samples",
+    "Expression variance",
+    "Variance change"
+  ),
+  row.names = FALSE,
+  align = c("l", "r", "r", "r")
+)
+```
+
+The numerical changes in TSIX expression variance
+are summarized in @tbl-tsix-variance.
+
+Unlike the PECAM1 investigation, both sample exclusion
+and subsequent reprocessing contributed positively
+to the net change in TSIX expression variance.
+
+These contributions represent a sequential computational
+comparison and should not be interpreted as independent
+or causal biological effects.
+
+The related genomic feature XIST
+(ENSG00000229807.10) was subsequently investigated
+using the original count matrix.
+
+TSIX and XIST occupied overlapping genomic regions
+on opposite DNA strands, with an overlap of
+approximately 8,581 base pairs between their
+annotated genomic spans.
+
+Unlike TSIX, XIST did not satisfy the expression
+filtering criterion and was therefore excluded
+from the normalized and variance-stabilized
+expression matrices.
+
+Across the 20 cell lines, XIST exhibited a total
+of 39 assigned counts, with 11 cell lines
+containing zero assigned counts.
+
+The maximum observed count was 16, and only one
+cell line contained at least 10 assigned counts.
+
+All nine cell lines containing nonzero XIST counts
+belonged to the high TSIX expression category.
+
+However, the number of cell lines classified as
+having detectable XIST counts decreased substantially
+when more restrictive raw count thresholds were
+applied.
+
+Nine cell lines contained at least one assigned
+count, six contained at least two counts, five
+contained at least three counts, two contained
+at least five counts, and only one contained
+at least ten counts.
+
+![Relationship between variance-stabilized TSIX expression and original XIST raw counts across the cell line panel. Reference lines indicate exploratory expression and count thresholds.](../figures/TSIX_XIST_expression.png){#fig-tsix-xist width=100%}
+
+The relationship illustrated in @fig-tsix-xist
+suggested an association between higher TSIX
+expression and the presence of nonzero XIST
+counts within this dataset.
+
+However, the low abundance of assigned XIST
+counts, sensitivity to detection thresholds,
+and differences in total assigned counts across
+samples limited the interpretation of this
+relationship.
+
+The overlapping genomic organization of TSIX
+and XIST also introduced potential complications
+associated with library strandedness, historical
+gene annotation, and read assignment procedures.
+
+Consequently, these observations did not establish
+a regulatory relationship between TSIX and XIST
+or provide sufficient evidence to characterize
+X-chromosome inactivation across the cell line
+panel.
+
+```{r}
+#| label: tbl-xist-detection
+#| tbl-cap: "Sensitivity of XIST detection to alternative minimum raw count thresholds."
+
+xist_sensitivity_table <- read.csv(
+  "../results/XIST_detection_sensitivity.csv"
+)
+
+xist_sensitivity_display <- xist_sensitivity_table
+
+xist_sensitivity_display$Percent_Detected <- sprintf(
+  "%.1f%%",
+  xist_sensitivity_display$Percent_Detected
+)
+
+knitr::kable(
+  xist_sensitivity_display,
+  col.names = c(
+    "Minimum assigned counts",
+    "Samples detected",
+    "Percentage of samples"
+  ),
+  row.names = FALSE,
+  align = c("r", "r", "r")
+)
+```
+
+The sensitivity of XIST detection to alternative
+raw count thresholds is summarized in
+@tbl-xist-detection.
+
+Increasing the minimum count threshold from one
+to ten reduced the proportion of samples meeting
+the threshold from 45% to 5%.
+
+This sensitivity emphasized the limitations of
+interpreting low-abundance features using binary
+detection classifications without accounting for
+count reliability and differences in sequencing
+and read assignment procedures.
+
+## Gene Annotation and Methodology Audit
+
+### Sample Identity Verification
+
+Comparison of the expression matrix with the
+associated GEO series metadata identified
+discrepancies in sample representation and
+nomenclature.
+
+The expression matrix contained 20 cell lines,
+whereas the GEO series metadata contained 18
+individual sample records.
+
+Following normalization of sample identifiers
+to remove differences in capitalization and
+punctuation, 16 expression matrix identifiers
+could be matched directly to GEO sample records.
+
+Four expression matrix identifiers remained
+unresolved: FT33, FT246, EEC16, and HEY.
+
+Two possible nomenclature correspondences were
+identified between EEC16 and EEC116, and between
+HEY and HeyA8.
+
+However, these proposed correspondences could
+not be independently verified and were therefore
+not treated as confirmed sample identities.
+
+Individual GEO sample records corresponding
+to FT33 and FT246 were not identified within
+the retrieved series metadata.
+
+Consequently, biological classifications were
+retained as provisional annotations rather than
+fully verified sample identities.
+
+### Sequencing and Processing Methodology
+
+Review of the reported sequencing methodology
+identified differences in experimental procedures
+and inconsistencies within the available metadata.
+
+The instrument metadata identified the Illumina
+NextSeq 500, whereas the detailed sequencing
+protocol described sequencing using the Illumina
+HiSeq 4000.
+
+The detailed protocol also indicated that
+fallopian tube secretory epithelial cell models
+had been sequenced separately in an earlier
+experiment using a single-end 75-base-pair
+sequencing format.
+
+In contrast, the main cell line panel was
+described as having been sequenced using a
+paired-end 75-base-pair format.
+
+These reported methodological differences
+represented potential sources of technical
+heterogeneity within the expression dataset.
+
+The processing metadata additionally described
+STAR alignment using GENCODE version 26 and
+featureCounts read assignment using GENCODE
+version 36.
+
+The use of different reported annotation
+releases introduced uncertainty regarding the
+precise historical annotation associated with
+individual expression features.
+
+Library strandedness and detailed read assignment
+parameters could not be established from the
+retrieved methodology information.
+
+These uncertainties were particularly relevant
+to the interpretation of overlapping genomic
+features, including MAL2 and MAL2-AS1, and
+TSIX and XIST.
+
+Although methodological heterogeneity provided
+a possible explanation for some observed
+expression differences, its contribution could
+not be isolated from biological variation
+using the available count matrix.
+
+### Genome-wide Annotation Coverage
+
+Reference annotation mapping was evaluated across
+all 58,219 genomic features in the original
+expression matrix.
+
+Of these features, 35,359 were uniquely mapped,
+436 exhibited ambiguous mappings, and 22,424
+could not be mapped using the selected reference
+annotation database.
+
+Expression filtering retained a greater proportion
+of uniquely mapped features.
+
+Among the 11,728 retained features, 73.15% exhibited
+unique reference mappings, compared with 57.60%
+of the 46,491 excluded features.
+
+Among features for which original and reference
+gene symbols could be compared, 5,813 exhibited
+symbol discrepancies, corresponding to approximately
+16.44% of comparable features.
+
+The discrepancy rate was approximately 11.36%
+among retained features and 18.07% among excluded
+features.
+
+These findings demonstrated that retained features
+generally exhibited greater reference annotation
+coverage and greater agreement between original
+and reference gene symbols.
+
+Nevertheless, substantial annotation uncertainty
+persisted within the filtered expression dataset.
+
+```{r}
+#| label: tbl-annotation-mapping
+#| tbl-cap: "Reference annotation mapping outcomes according to expression filtering status."
+
+annotation_table <- read.csv(
+  "../results/gene_annotation_audit.csv"
+)
+
+mapping_counts <- table(
+  annotation_table$Passed_Filter,
+  annotation_table$Mapping_Status
+)
+
+mapping_display <- data.frame(
+  Feature_Selection = c("Excluded", "Retained"),
+  Total = rowSums(mapping_counts),
+  Unique = mapping_counts[, "Unique"],
+  Ambiguous = mapping_counts[, "Ambiguous"],
+  Unmapped = mapping_counts[, "Unmapped"]
+)
+
+mapping_display$Unique_Percent <- sprintf(
+  "%.2f%%",
+  100 * mapping_display$Unique /
+    mapping_display$Total
+)
+
+knitr::kable(
+  mapping_display,
+  col.names = c(
+    "Feature selection",
+    "Total features",
+    "Unique",
+    "Ambiguous",
+    "Unmapped",
+    "Unique mapping (%)"
+  ),
+  row.names = FALSE,
+  format.args = list(big.mark = ","),
+  align = c("l", "r", "r", "r", "r", "r")
+)
+```
+
+Reference annotation mapping outcomes according
+to expression filtering status are summarized
+in @tbl-annotation-mapping.
+
+### Gene Type Retention
+
+Expression filtering produced different retention
+rates across reference gene type classifications.
+
+Of the 19,063 features classified as protein-coding,
+7,191 were retained, corresponding to a retention
+rate of approximately 37.72%.
+
+Among the 6,265 features classified as noncoding
+RNA, 1,254 were retained, corresponding to a
+retention rate of approximately 20.02%.
+
+Features classified as pseudogenes exhibited a
+substantially lower retention rate of approximately
+1.47%.
+
+Features without an assigned reference gene type
+exhibited a retention rate of approximately 13.78%.
+
+These differences indicated that the filtered
+expression dataset did not preserve the original
+distribution of reference gene types.
+
+Differences in expression abundance, library
+preparation, reference annotation coverage, and
+read assignment may have contributed to these
+observed retention patterns.
+
+```{r}
+#| label: tbl-gene-type-retention
+#| tbl-cap: "Expression filtering outcomes across reference gene type classifications."
+
+gene_type_table <- read.csv(
+  "../results/gene_type_retention.csv"
+)
+
+gene_type_display <- gene_type_table
+
+gene_type_display$Retention_Percent <- sprintf(
+  "%.2f%%",
+  gene_type_display$Retention_Percent
+)
+
+knitr::kable(
+  gene_type_display,
+  col.names = c(
+    "Reference gene type",
+    "Original features",
+    "Retained features",
+    "Excluded features",
+    "Retention"
+  ),
+  row.names = FALSE,
+  format.args = list(big.mark = ","),
+  align = c("l", "r", "r", "r", "r")
+)
+```
+
+Gene type-specific filtering outcomes are summarized
+in @tbl-gene-type-retention.
+
+The observed differences in retention rates were
+descriptive and did not establish preferential
+biological importance among gene type classifications.
+
+### Annotation of Highly Variable Features
+
+Reference annotation coverage was subsequently
+evaluated among the 50 most variable genomic
+features in the full expression dataset.
+
+Of these features, 28 exhibited unique reference
+mappings, while 22 could not be mapped using
+the selected reference annotation database.
+
+No ambiguous mappings were identified within
+the original top 50.
+
+Among the 28 uniquely annotated features,
+16 were classified as noncoding RNA and
+12 as protein-coding.
+
+Noncoding RNA therefore represented approximately
+57.14% of uniquely annotated top 50 features,
+compared with approximately 14.62% of uniquely
+annotated retained features overall.
+
+This difference was descriptive and did not
+constitute formal statistical evidence of
+noncoding RNA enrichment.
+
+Among the 28 features for which original and
+reference gene symbols could be compared,
+eight exhibited symbol discrepancies.
+
+This corresponded to a discrepancy rate of
+approximately 28.57%, compared with 11.36%
+among comparable retained features overall.
+
+All eight discrepant features were classified
+as noncoding RNA by the selected reference
+annotation database.
+
+The identification of MAL2-AS1 as a feature
+originally labeled MAL2 illustrated how
+annotation discrepancies could substantially
+influence biological interpretation.
+
+```{r}
+#| label: tbl-top50-symbol-corrections
+#| tbl-cap: "Reference gene symbol discrepancies among the 50 most variable genomic features."
+
+top50_audit_table <- read.csv(
+  "../results/top50_annotation_audit.csv"
+)
+
+top50_symbol_changes <- top50_audit_table[
+  top50_audit_table$Symbol_Status == "Discrepancy",
+  c(
+    "Rank",
+    "Ensembl_ID",
+    "Original_Symbol",
+    "Reference_Symbol",
+    "Reference_Gene_Type"
+  )
+]
+
+knitr::kable(
+  top50_symbol_changes,
+  col.names = c(
+    "Variance rank",
+    "Ensembl ID",
+    "Original symbol",
+    "Reference symbol",
+    "Gene type"
+  ),
+  row.names = FALSE,
+  align = c("r", "l", "l", "l", "l")
+)
+```
+
+Reference gene symbol discrepancies among the
+original top 50 features are summarized in
+@tbl-top50-symbol-corrections.
+
+Reference gene labels were incorporated into
+the updated expression heatmaps, while original
+dataset labels were retained where unambiguous
+reference annotations were unavailable.
+
+Comparison of the original and annotation-updated
+heatmaps confirmed that both gene and sample
+hierarchical clustering structures remained
+identical across all three heatmap configurations.
+
+The annotation corrections therefore improved
+the interpretability of feature labels without
+altering the underlying expression matrices
+or hierarchical clustering results.
+
+Collectively, the annotation audit identified
+substantial limitations in reference mapping
+coverage, particularly among highly variable
+features.
+
+These limitations were subsequently considered
+when constructing gene lists and reference
+backgrounds for functional enrichment analysis.
+
+## Functional Enrichment and Sensitivity Analysis
+
+### Functional Annotation Coverage
+
+Functional enrichment analysis was performed
+using highly variable genomic features selected
+from the variance-stabilized expression matrix.
+
+Of the 200 most variable features in the full
+dataset, 113 could be uniquely mapped to Entrez
+gene identifiers, corresponding to a mapping
+rate of 56.50%.
+
+Among these mapped genes, 48 possessed Gene
+Ontology Biological Process annotations and
+were eligible for the primary enrichment analysis.
+
+Consequently, only 24.00% of the original
+top 200 features contributed directly to the
+primary enrichment analysis.
+
+Among the 11,728 retained background features,
+8,579 possessed unique Entrez mappings and
+6,633 possessed Biological Process annotations.
+
+Biological Process annotation coverage was
+therefore approximately 56.56% across the
+retained background, compared with 24.00%
+among the top 200 features.
+
+Similarly limited functional annotation coverage
+was observed among the top 50 and top 100
+most variable features.
+
+These differences indicated that functional
+enrichment analysis represented only a subset
+of the transcriptional heterogeneity identified
+during exploratory expression analysis.
+
+```{r}
+#| label: tbl-enrichment-mapping
+#| tbl-cap: "Reference mapping and GO Biological Process annotation coverage across selected feature lists and the filtered background."
+
+enrichment_mapping_table <- read.csv(
+  "../results/enrichment_mapping_summary.csv"
+)
+
+enrichment_mapping_display <- enrichment_mapping_table[
+  , c(
+    "Gene_List",
+    "Original_Count",
+    "Mapped_Count",
+    "Mapping_Percent",
+    "BP_Annotated_Count",
+    "BP_Coverage_Percent"
+  )
+]
+
+enrichment_mapping_display$Mapping_Percent <- sprintf(
+  "%.2f%%",
+  enrichment_mapping_display$Mapping_Percent
+)
+
+enrichment_mapping_display$BP_Coverage_Percent <- sprintf(
+  "%.2f%%",
+  enrichment_mapping_display$BP_Coverage_Percent
+)
+
+knitr::kable(
+  enrichment_mapping_display,
+  col.names = c(
+    "Feature list",
+    "Original features",
+    "Mapped genes",
+    "Mapping coverage",
+    "GO BP genes",
+    "GO BP coverage"
+  ),
+  row.names = FALSE,
+  format.args = list(big.mark = ","),
+  align = c("l", "r", "r", "r", "r", "r")
+)
+```
+
+Reference mapping and functional annotation
+coverage are summarized in @tbl-enrichment-mapping.
+
+The reduced annotation coverage among highly
+variable features represented an important
+limitation when interpreting the subsequent
+functional enrichment results.
+
+### Primary Biological Process Enrichment
+
+The primary functional enrichment analysis
+evaluated the 48 Biological Process-annotated
+genes derived from the original top 200
+most variable features against a background
+of 6,633 annotated genes.
+
+A total of 1,209 Biological Process terms
+were returned.
+
+Among these terms, 60 exhibited nominal
+p-values below 0.05. However, no terms
+remained statistically significant following
+Benjamini–Hochberg multiple-testing correction.
+
+The minimum observed unadjusted p-value
+was approximately 0.000823, while the
+minimum adjusted p-value was approximately
+0.548.
+
+The leading term according to unadjusted
+p-value was positive regulation of
+receptor-mediated endocytosis (GO:0048260).
+
+Three of the 48 selected genes were associated
+with this term, compared with 26 of the
+6,633 background genes.
+
+The expected overlap was approximately
+0.188 genes, corresponding to an observed
+fold enrichment of approximately 15.94.
+
+Additional leading terms included positive
+regulation of epithelial cell differentiation,
+positive regulation of epidermal cell
+differentiation, and positive regulation
+of epidermis development.
+
+Although these processes exhibited elevated
+fold enrichment values, their adjusted
+p-values did not support statistically
+significant enrichment.
+
+These results were therefore interpreted
+as exploratory biological associations
+rather than confirmed functional enrichment.
+
+![Leading Gene Ontology Biological Process terms among the 200 most variable features in the full dataset, ranked by unadjusted p-value. Point size represents the number of overlapping genes, while color represents adjusted statistical significance. No terms reached the adjusted significance threshold.](../figures/GO_BP_top200_full.png){#fig-go-primary width=100%}
+
+The leading Biological Process terms and
+their corresponding fold enrichment values
+are illustrated in @fig-go-primary.
+
+```{r}
+#| label: tbl-go-primary
+#| tbl-cap: "Ten leading Biological Process terms ranked by unadjusted p-value in the primary top 200 enrichment analysis."
+
+go_primary_table <- read.csv(
+  "../results/GO_BP_top200_full.csv"
+)
+
+go_primary_ranked <- go_primary_table[
+  order(go_primary_table$pvalue),
+]
+
+go_primary_display <- head(
+  go_primary_ranked[, c(
+    "ID",
+    "Description",
+    "GeneRatio",
+    "FoldEnrichment",
+    "pvalue",
+    "p.adjust"
+  )],
+  10
+)
+
+go_primary_display$FoldEnrichment <- sprintf(
+  "%.2f",
+  go_primary_display$FoldEnrichment
+)
+
+go_primary_display$pvalue <- sprintf(
+  "%.3e",
+  go_primary_display$pvalue
+)
+
+go_primary_display$p.adjust <- sprintf(
+  "%.3f",
+  go_primary_display$p.adjust
+)
+
+knitr::kable(
+  go_primary_display,
+  col.names = c(
+    "GO identifier",
+    "Biological process",
+    "Gene ratio",
+    "Fold enrichment",
+    "Raw p-value",
+    "Adjusted p-value"
+  ),
+  row.names = FALSE,
+  align = c("l", "l", "r", "r", "r", "r")
+)
+```
+
+The ten leading terms according to unadjusted
+p-value are summarized in @tbl-go-primary.
+
+### Sensitivity to Feature Selection Threshold
+
+Functional enrichment analysis was repeated
+using the top 50 and top 100 most variable
+features to evaluate sensitivity to the
+feature selection threshold.
+
+The top 50 analysis included 13 Biological
+Process-annotated genes and returned 359
+terms, of which 65 exhibited nominal
+p-values below 0.05.
+
+The top 100 analysis included 25 annotated
+genes and returned 566 terms, of which 53
+exhibited nominal p-values below 0.05.
+
+Neither analysis produced statistically
+significant terms following multiple-testing
+correction.
+
+The minimum adjusted p-values were
+approximately 0.253, 0.407, and 0.548 for
+the top 50, top 100, and top 200 analyses,
+respectively.
+
+Processes associated with endocytosis and
+epithelial differentiation appeared among
+the leading terms across multiple feature
+selection thresholds.
+
+The recurrence of these processes suggested
+some consistency in exploratory functional
+patterns, although their statistical
+significance was not established.
+
+The primary conclusion of no statistically
+significant Biological Process enrichment
+was therefore consistent across all three
+feature selection thresholds.
+
+```{r}
+#| label: tbl-enrichment-sensitivity
+#| tbl-cap: "Sensitivity of Biological Process enrichment results to feature selection threshold and sample exclusion."
+
+enrichment_sensitivity_table <- read.csv(
+  "../results/enrichment_sensitivity_summary.csv"
+)
+
+enrichment_sensitivity_display <-
+  enrichment_sensitivity_table
+
+enrichment_sensitivity_display$Minimum_Pvalue <-
+  sprintf(
+    "%.3e",
+    enrichment_sensitivity_display$Minimum_Pvalue
+  )
+
+enrichment_sensitivity_display$Minimum_Adjusted_Pvalue <-
+  sprintf(
+    "%.3f",
+    enrichment_sensitivity_display$Minimum_Adjusted_Pvalue
+  )
+
+knitr::kable(
+  enrichment_sensitivity_display,
+  col.names = c(
+    "Analysis",
+    "GO BP genes",
+    "Terms returned",
+    "Nominal p < 0.05",
+    "Adjusted p < 0.05",
+    "Minimum raw p",
+    "Minimum adjusted p"
+  ),
+  row.names = FALSE,
+  format.args = list(big.mark = ","),
+  align = c("l", "r", "r", "r", "r", "r", "r")
+)
+```
+
+Enrichment outcomes across feature selection
+thresholds and sample exclusion scenarios
+are summarized in @tbl-enrichment-sensitivity.
+
+### Sensitivity to Sample Exclusion
+
+Functional enrichment analysis was repeated
+following the exclusion of FT33 and FT246,
+recalculation of normalization and
+variance-stabilized expression values,
+and re-ranking of genomic features.
+
+Of the original top 200 features, 177
+remained within the reduced top 200,
+corresponding to a retention rate of 88.50%.
+
+The reduced top 200 contained 113 uniquely
+mapped Entrez gene identifiers, of which
+47 possessed Biological Process annotations.
+
+Among these annotated genes, 42 were shared
+with the original enrichment gene list.
+
+The reduced enrichment analysis returned
+1,144 Biological Process terms, of which
+36 exhibited nominal p-values below 0.05.
+
+No terms remained statistically significant
+following multiple-testing correction.
+
+Comparison of the full and reduced analyses
+identified 1,036 shared Biological Process
+terms, 173 terms unique to the full analysis,
+and 108 terms unique to the reduced analysis.
+
+Approximately 85.69% of the terms returned
+by the original analysis were retained
+following sample exclusion.
+
+The Jaccard similarity between the two
+sets of returned terms was approximately
+0.787.
+
+Among shared terms, Spearman correlations
+for fold enrichment and unadjusted p-values
+were approximately 0.954 and 0.872,
+respectively.
+
+Additionally, 840 of the 1,036 shared
+terms exhibited unchanged overlapping
+gene counts, corresponding to approximately
+81.08%.
+
+These results demonstrated substantial
+consistency in exploratory enrichment
+patterns following sample exclusion.
+
+However, this consistency did not establish
+statistical significance or independent
+biological validation.
+
+![Comparison of fold enrichment values across the 1,036 Biological Process terms shared between the full and reduced top 200 analyses. The dashed diagonal indicates identical fold enrichment values, while highlighted points represent the five leading terms from the original analysis.](../figures/GO_BP_sensitivity.png){#fig-go-sensitivity width=100%}
+
+Agreement between full and reduced fold
+enrichment values is illustrated in
+@fig-go-sensitivity.
+
+### Investigation of Leading Biological Processes
+
+The five leading Biological Process terms
+from the original top 200 analysis were
+examined individually to investigate changes
+in fold enrichment following sample exclusion.
+
+Positive regulation of receptor-mediated
+endocytosis exhibited a reduction in fold
+enrichment from approximately 15.94 to 10.86,
+corresponding to a decrease of approximately
+31.91%.
+
+The number of selected genes associated
+with this term decreased from three to two.
+
+The original contributing genes were SFRP4,
+CBL, and SERPINE1, all of which possessed
+unique protein-coding reference annotations.
+
+Following sample exclusion and reprocessing,
+SFRP4 and CBL remained within the top 200
+most variable features.
+
+However, the variance rank of SERPINE1
+decreased from 194 to 205, resulting in
+its exclusion from the reduced enrichment
+gene list.
+
+Despite this decrease in relative rank,
+SERPINE1 exhibited an increase in absolute
+expression variance from approximately
+8.06 to 8.49.
+
+This demonstrated that changes in functional
+enrichment results could arise from relative
+feature ranking rather than reductions in
+absolute expression variability.
+
+The remaining four leading terms exhibited
+unchanged overlapping gene counts and
+approximately 2.13% increases in fold
+enrichment.
+
+These increases were attributable to the
+reduction in the total number of annotated
+selected genes from 48 to 47, rather than
+increases in the number of overlapping genes.
+
+None of the five leading terms achieved
+statistical significance following
+multiple-testing correction in either
+analysis.
+
+```{r}
+#| label: tbl-go-leading-genes
+#| tbl-cap: "Expression variance and ranking of genes contributing to the leading receptor-mediated endocytosis term."
+
+go_leading_genes_table <- read.csv(
+  "../results/GO_BP_leading_genes.csv"
+)
+
+go_leading_genes_display <- go_leading_genes_table[
+  , c(
+    "Reference_Symbol",
+    "Variance",
+    "Reduced_Variance",
+    "Variance_Rank",
+    "Reduced_Rank",
+    "Retained_Top200"
+  )
+]
+
+go_leading_genes_display$Retained_Top200 <- ifelse(
+  go_leading_genes_display$Retained_Top200,
+  "Yes",
+  "No"
+)
+
+knitr::kable(
+  go_leading_genes_display,
+  col.names = c(
+    "Gene",
+    "Full variance",
+    "Reduced variance",
+    "Full rank",
+    "Reduced rank",
+    "Retained in top 200"
+  ),
+  digits = 2,
+  row.names = FALSE,
+  align = c("l", "r", "r", "r", "r", "l")
+)
+```
+
+Changes in expression variance and feature
+ranking among genes contributing to the
+leading Biological Process term are
+summarized in @tbl-go-leading-genes.
+
+Collectively, the functional enrichment
+analyses demonstrated substantial consistency
+in exploratory biological patterns across
+analytical configurations.
+
+Nevertheless, limited functional annotation
+coverage and the absence of statistically
+significant enrichment restricted the
+strength of biological conclusions that
+could be drawn from these analyses.
+
+# Discussion
+
+## Principal Findings
+
+This guided analysis explored transcriptional
+heterogeneity across a panel of ovarian cancer,
+gynecologic comparison, and breast-derived cell
+lines while evaluating the influence of sample
+quality, analytical decisions, and reference
+annotation on downstream biological interpretation.
+
+Exploratory transcriptomic analyses identified
+substantial expression heterogeneity across
+the cell line panel, with several recurring
+sample relationships remaining evident following
+the exclusion of two samples with unusually low
+assigned expression counts.
+
+Sensitivity analyses demonstrated that individual
+genomic features differed considerably in their
+responses to sample exclusion and reprocessing.
+
+Although certain features exhibited substantial
+reductions in expression variance, others retained
+or increased their variability following the
+removal of flagged samples.
+
+Reference annotation auditing additionally
+identified substantial discrepancies between
+original and reference gene symbols, particularly
+among highly variable noncoding RNA features.
+
+Functional enrichment analysis identified
+recurring exploratory biological processes
+associated with endocytosis and epithelial
+differentiation, although no terms achieved
+statistical significance following multiple-testing
+correction.
+
+Collectively, these findings emphasize the
+importance of integrating quality control,
+analytical sensitivity assessment, and reference
+annotation validation when interpreting
+heterogeneous transcriptomic datasets.
+
+## Technical Variation and Analytical Robustness
+
+The identification of FT33 and FT246 as samples
+with unusually low assigned expression counts
+represented an important consideration for
+downstream transcriptomic analysis.
+
+Both samples exhibited substantially smaller
+normalization size factors than the remaining
+cell lines, reflecting differences in their
+overall count distributions.
+
+Although normalization accounted for differences
+in relative expression scaling, it could not
+necessarily compensate for reduced information
+content, differences in library preparation,
+or other technical sources of variation.
+
+The available study metadata indicated that
+fallopian tube secretory epithelial cell lines
+were sequenced separately using a different
+sequencing configuration.
+
+However, the individual provenance of FT33 and
+FT246 could not be independently established
+through the available GEO sample records.
+
+Furthermore, both flagged samples were
+provisionally classified as fallopian
+tube-derived models.
+
+Their exclusion therefore simultaneously
+altered the technical and biological composition
+of the dataset.
+
+Consequently, the observed differences could
+not be attributed exclusively to technical
+variation or biological tissue identity.
+
+Rather than treating sample exclusion as a
+definitive correction, this investigation
+evaluated both the original and reduced datasets
+to assess the sensitivity of downstream findings
+to sample inclusion.
+
+The persistence of several sample relationships
+and highly variable features following exclusion
+suggested that these observations were not
+entirely dependent on the two flagged samples.
+
+Nevertheless, sensitivity to sample exclusion
+varied across individual genomic features,
+demonstrating that overall analytical consistency
+did not guarantee robustness at the individual
+gene level.
+
+## Transcriptional Heterogeneity Across Cell Lines
+
+Principal component analysis and hierarchical
+clustering revealed substantial transcriptional
+heterogeneity across the investigated cell lines.
+
+Several gynecologic comparison models exhibited
+relatively consistent expression similarities,
+whereas ovarian cancer models were distributed
+across multiple regions of the principal
+component space.
+
+These observations suggested that the
+transcriptional profiles of ovarian cancer
+cell lines were not adequately represented
+by a single homogeneous expression pattern.
+
+Such heterogeneity is relevant to the selection
+of experimental cancer models, as cell lines
+may differ substantially in their molecular
+characteristics and correspondence to the
+diseases they are intended to represent
+[@domcke2013].
+
+However, the observed sample relationships
+could not be attributed exclusively to cancer
+status, tissue origin, or histological subtype.
+
+Differences in genetic background, cell culture
+history, molecular characteristics, and technical
+processing may also have contributed to the
+observed transcriptional variation.
+
+The first two principal components explained
+less than 40% of the variance in both the full
+and reduced PCA analyses.
+
+Consequently, the two-dimensional PCA
+representations captured only a portion of
+the variation present within the analyzed
+feature space.
+
+Hierarchical clustering provided a complementary
+assessment of sample relationships using the
+complete set of retained genomic features.
+
+The persistence of several sample relationships
+across these analytical approaches suggested
+that the observed expression similarities
+were not exclusively dependent on a single
+visualization method.
+
+Furthermore, the retention of 90% of the
+original top 50 and 88.5% of the original
+top 200 variable features following sample
+exclusion indicated substantial consistency
+in relative feature variability.
+
+Nevertheless, these observations represented
+internal analytical robustness rather than
+independent validation of biological
+classifications or disease-associated
+expression signatures.
+
+## Biological Interpretation of Candidate Genes
+
+### PECAM1 and Sample-Sensitive Expression
+
+PECAM1 provided an example of a genomic feature
+whose apparent transcriptional variability
+was strongly influenced by sample inclusion.
+
+The elevated expression of PECAM1 in FT33
+and FT246 contributed substantially to its
+original variance ranking.
+
+Importantly, these samples exhibited elevated
+proportional representation of PECAM1 counts
+before normalization.
+
+The observed expression differences were
+therefore not solely introduced by normalization
+size factors.
+
+Nevertheless, normalization substantially
+influenced the magnitude of the resulting
+normalized expression values.
+
+The comparison of sample exclusion alone
+with exclusion followed by reprocessing
+indicated that the removal of the two samples
+accounted for most of the observed reduction
+in PECAM1 expression variance along the
+evaluated analytical sequence.
+
+This finding demonstrated how individual
+samples could substantially influence the
+identification of highly variable genomic
+features.
+
+However, the biological origin of the elevated
+PECAM1 expression could not be established.
+
+Differences in cellular phenotype, sample
+processing, or transcript assignment remained
+possible explanations.
+
+Independent expression measurements and
+additional sample metadata would be required
+to distinguish among these possibilities.
+
+### MAL2 and MAL2-AS1 Annotation and Expression
+
+The investigation of MAL2 and MAL2-AS1
+demonstrated the importance of maintaining
+stable genomic identifiers throughout
+transcriptomic analysis.
+
+The original expression dataset contained
+two distinct genomic features assigned the
+symbol MAL2.
+
+Reference annotation auditing identified
+one feature as the protein-coding gene MAL2
+and the other as the noncoding RNA feature
+MAL2-AS1.
+
+The distinction was biologically important
+because the two features represented different
+transcriptional entities and exhibited
+substantially different expression variances.
+
+MAL2-AS1 remained highly variable following
+sample exclusion, whereas the protein-coding
+MAL2 feature exhibited comparatively limited
+expression variability.
+
+The positive correlation between their
+expression profiles suggested a potential
+relationship between the transcriptional
+patterns of the two features.
+
+This association persisted following sample
+exclusion and was also observed within the
+provisionally classified ovarian cancer
+subset.
+
+However, correlated expression did not
+establish direct transcriptional regulation
+or a causal relationship.
+
+Shared regulatory influences, cellular
+characteristics, genomic context, and
+technical properties of transcript assignment
+could all contribute to the observed
+association.
+
+The overlapping genomic locations of the
+two features further emphasized the importance
+of understanding library strandedness and
+read assignment methodology.
+
+These findings illustrate how reliance on
+gene symbols alone could lead to incorrect
+biological interpretations, particularly
+when investigating overlapping coding and
+noncoding transcriptional features.
+
+### TSIX and XIST Expression Heterogeneity
+
+TSIX exhibited substantial transcriptional
+heterogeneity across the cell line panel
+and remained among the most variable
+features following sample exclusion.
+
+Unlike PECAM1, the expression variance of
+TSIX increased following the removal of
+the two flagged samples and subsequent
+reprocessing.
+
+This observation indicated that the
+variability of TSIX was not dependent
+on the inclusion of FT33 and FT246.
+
+The distribution of TSIX expression values
+suggested the presence of distinct low
+and high expression patterns across
+multiple cell line classifications.
+
+However, the exploratory expression
+categories were not derived from validated
+biological thresholds or formal statistical
+tests of distributional structure.
+
+The investigation of XIST revealed extremely
+limited assigned expression counts, resulting
+in its exclusion during expression filtering.
+
+Although detectable XIST counts occurred
+among samples exhibiting relatively high
+TSIX expression, the low abundance of
+XIST counts substantially restricted the
+interpretability of this observation.
+
+Furthermore, the overlapping genomic
+locations and opposing transcriptional
+orientations of TSIX and XIST raised
+questions regarding transcript-specific
+read assignment.
+
+The available processing metadata did not
+establish the strandedness settings used
+during feature quantification.
+
+Consequently, the observed expression
+patterns could not establish a regulatory
+relationship between TSIX and XIST or
+support conclusions regarding X-chromosome
+inactivation status.
+
+Further investigation would require
+verification of transcript annotation,
+library strandedness, and transcript-specific
+expression measurements.
+
+## Reference Annotation and Functional Interpretation
+
+Reference annotation auditing identified
+substantial limitations in the interpretability
+of the original expression dataset.
+
+Although expression filtering increased the
+proportion of features possessing unique
+reference mappings, annotation coverage
+remained comparatively limited among the
+most variable genomic features.
+
+Noncoding RNA features represented a
+substantial proportion of uniquely annotated
+highly variable features.
+
+However, the large number of unmapped
+features prevented definitive conclusions
+regarding the overall gene type composition
+of the highly variable feature lists.
+
+The identification of discrepancies between
+original and reference gene symbols further
+demonstrated that historical gene annotations
+could influence downstream biological
+interpretation.
+
+Maintaining original Ensembl identifiers
+while incorporating updated reference labels
+provided a means of improving interpretability
+without modifying the underlying expression
+measurements.
+
+Nevertheless, reference annotation updates
+could not independently establish the accuracy
+of the original transcript quantification.
+
+The differences between annotation releases
+described in the available processing metadata
+further emphasized the importance of documenting
+reference genome and annotation versions
+throughout transcriptomic workflows.
+
+Functional enrichment analysis provided an
+additional framework for investigating the
+biological processes associated with highly
+variable expression features.
+
+However, only 24% of the original top 200
+features possessed the reference mappings
+and Biological Process annotations required
+for inclusion in the primary analysis.
+
+This limited coverage introduced an important
+potential source of annotation-related
+selection bias.
+
+The use of an expression-filtered and
+functionally annotated background reduced
+the influence of differences in feature
+eligibility between the selected gene list
+and the broader expression dataset.
+
+Nevertheless, this approach could not
+recover biological information associated
+with features lacking suitable functional
+annotations.
+
+Processes associated with endocytosis and
+epithelial differentiation appeared repeatedly
+among the leading enrichment results across
+multiple analytical configurations.
+
+These recurring patterns provided potential
+directions for further investigation.
+
+However, no Biological Process terms achieved
+statistical significance following multiple-testing
+correction.
+
+Furthermore, the enrichment analysis was based
+on expression variability rather than directional
+differential expression.
+
+The results therefore could not establish
+activation, suppression, or disease-specific
+regulation of the identified biological
+processes.
+
+The observed consistency between enrichment
+analyses represented internal analytical
+robustness rather than independent confirmation
+of biological significance.
+
+Investigation of individual enrichment terms
+additionally demonstrated that changes in
+functional enrichment statistics could arise
+from analytical properties of the selected
+gene lists.
+
+The exclusion of SERPINE1 from the reduced
+top 200 occurred despite an increase in its
+absolute expression variance.
+
+This observation demonstrated that relative
+feature ranking could influence enrichment
+outcomes independently of changes in absolute
+expression variability.
+
+Similarly, increases in fold enrichment for
+several leading terms were attributable to
+changes in the number of eligible selected
+genes rather than increases in overlapping
+gene counts.
+
+These findings emphasize the importance of
+examining the underlying gene membership
+and statistical calculations associated
+with enrichment results rather than
+interpreting fold enrichment values in
+isolation.
+
+## Implications and Future Directions
+
+The findings of this investigation highlight
+the importance of evaluating technical and
+biological sources of variation when selecting
+cell line models for transcriptomic research.
+
+The observed expression heterogeneity suggests
+that individual ovarian cancer cell lines
+may capture different aspects of disease-related
+molecular variation.
+
+However, further investigation would be
+required to establish the correspondence
+between these expression patterns and
+clinically relevant ovarian cancer subtypes.
+
+Future analyses could incorporate independent
+transcriptomic datasets and patient-derived
+tumor expression profiles to evaluate the
+generalizability of the observed sample
+relationships.
+
+Access to original sequencing reads would
+also permit a more comprehensive investigation
+of sequencing quality, library strandedness,
+alignment characteristics, and transcript-specific
+read assignment.
+
+Reprocessing the original sequencing data
+using a consistent reference genome and
+annotation release could help resolve
+uncertainties identified during the
+methodology and annotation audits.
+
+Transcript-level quantification would be
+particularly valuable for investigating
+overlapping transcriptional features such
+as MAL2 and MAL2-AS1, as well as TSIX
+and XIST.
+
+Additional biological replication and
+appropriately controlled experimental
+designs would enable formal differential
+expression analysis and more direct
+investigation of disease-associated
+transcriptional changes.
+
+Independent experimental measurements,
+including transcript-specific quantitative
+PCR, could provide further validation
+of selected expression observations.
+
+Collectively, these approaches could
+extend the exploratory findings of the
+present investigation into more targeted
+studies of ovarian cancer transcriptional
+heterogeneity and noncoding RNA biology.
+
+# Limitations
+
+## Study Design and Biological Replication
+
+The investigated dataset consisted of a
+heterogeneous panel of cell lines representing
+different biological origins and disease
+classifications.
+
+Individual cell lines were represented by
+single expression profiles rather than
+replicated experimental conditions.
+
+Consequently, biological variability,
+cell line-specific characteristics, and
+technical variation could not be fully
+separated.
+
+The dataset was therefore not treated as
+a conventional replicated case-control
+experiment.
+
+Formal differential expression testing
+was not performed, and the observed
+expression patterns could not establish
+population-level disease-associated
+transcriptional changes.
+
+## Sample Provenance and Metadata
+
+Not all expression matrix sample identifiers
+could be directly reconciled with the
+available GEO sample records.
+
+Two potential sample identity correspondences
+remained unverified, while individual GEO
+sample records could not be established
+for FT33 and FT246 within the investigated
+series.
+
+Consequently, certain biological classifications
+were treated as provisional throughout
+the analysis.
+
+The exclusion of FT33 and FT246 also
+removed both provisionally classified
+fallopian tube-derived models.
+
+Technical differences and tissue-associated
+biological variation were therefore
+potentially confounded.
+
+The reduced dataset was interpreted as
+a sensitivity analysis rather than a
+definitively corrected representation
+of the original cell line panel.
+
+## Sequencing and Quantification Limitations
+
+The investigation utilized an existing
+gene-level expression count matrix rather
+than original sequencing reads.
+
+Independent evaluation of base-level
+sequencing quality, alignment efficiency,
+library complexity, transcript coverage,
+and read assignment was therefore not
+performed.
+
+The available study metadata contained
+unresolved differences in the reported
+sequencing instrumentation and reference
+annotation releases.
+
+Additionally, the strandedness settings
+used during feature quantification could
+not be established.
+
+These uncertainties were particularly
+relevant to the interpretation of
+overlapping coding and noncoding
+transcriptional features.
+
+Normalization and variance stabilization
+could account for certain differences
+in expression scaling but could not
+resolve all potential technical sources
+of variation.
+
+## Exploratory Feature Selection
+
+Highly variable features were identified
+according to variance across the investigated
+cell lines.
+
+This approach characterized expression
+heterogeneity but did not specifically
+identify genes associated with cancer
+status or individual disease subtypes.
+
+The selection of the top 50, top 100,
+and top 200 features represented analytical
+thresholds rather than biologically
+validated boundaries.
+
+Similarly, the expression categories
+used during the TSIX investigation were
+exploratory and were not derived from
+formal distributional modeling.
+
+Although sensitivity analyses evaluated
+the influence of selected analytical
+decisions, they did not provide independent
+biological validation.
+
+The candidate gene investigations were
+therefore interpreted as hypothesis-generating
+analyses.
+
+## Reference Annotation Limitations
+
+Reference annotation mapping was performed
+using the selected version of the
+org.Hs.eg.db annotation database.
+
+Differences between historical and
+reference annotation resources could
+influence mapping coverage, gene symbols,
+and gene type classifications.
+
+Ambiguously mapped and unmapped features
+could not be assigned definitive reference
+annotations using the selected workflow.
+
+The updated gene labels represented
+reference-supported interpretations of
+the original genomic identifiers rather
+than independent verification of the
+original transcript measurements.
+
+Alternative annotation resources or
+database versions could produce different
+mapping outcomes.
+
+## Functional Enrichment Limitations
+
+Functional enrichment analysis was
+restricted to features possessing unique
+Entrez gene mappings and Gene Ontology
+Biological Process annotations.
+
+Consequently, a substantial proportion
+of highly variable features could not
+contribute directly to the enrichment
+analysis.
+
+Differences in annotation coverage
+between selected features and the
+reference background may have influenced
+the resulting biological process
+representation.
+
+The overrepresentation analysis also
+treated the selected features as a
+discrete gene list, rather than
+incorporating the complete distribution
+of expression variance rankings.
+
+The enrichment software returned terms
+with observed overlap between the
+selected gene list and reference
+annotations.
+
+Multiple-testing correction was applied
+to the returned enrichment results,
+rather than explicitly including all
+otherwise eligible terms with zero
+observed overlap.
+
+The hierarchical and overlapping structure
+of Gene Ontology annotations additionally
+limited the independence of individual
+biological process terms.
+
+No terms achieved statistical significance
+following multiple-testing correction.
+
+The reported biological associations
+were therefore considered exploratory
+and could not establish pathway activation,
+disease-specific regulation, or confirmed
+functional enrichment.
+
+# Conclusion
+
+This guided educational project explored
+transcriptional heterogeneity across ovarian
+cancer, gynecologic comparison, and breast-derived
+cell lines using an exploratory RNA-seq
+analysis workflow.
+
+Quality control identified two samples
+with unusually low assigned expression
+counts, motivating a comparative analysis
+of the original and reduced datasets.
+
+Principal component analysis, hierarchical
+clustering, and highly variable feature
+analysis identified substantial expression
+heterogeneity, with several sample
+relationships and feature rankings
+remaining consistent following sample
+exclusion.
+
+Targeted investigations of PECAM1,
+MAL2-AS1, and TSIX demonstrated that
+individual expression features differed
+in their sensitivity to sample inclusion,
+normalization, and reference annotation.
+
+Reference annotation auditing revealed
+substantial mapping limitations and gene
+symbol discrepancies, particularly among
+highly variable features.
+
+Functional enrichment analysis identified
+recurring exploratory biological processes,
+although limited annotation coverage and
+the absence of statistically significant
+enrichment restricted biological interpretation.
+
+Collectively, these findings demonstrate
+the importance of integrating quality
+control, normalization, sensitivity
+analysis, and reference annotation
+validation into transcriptomic workflows.
+
+This project serves as an educational reference
+for exploratory transcriptomic analysis and
+provides a foundation for continued development
+of R programming and bioinformatics skills.
+
+The methods introduced throughout this exercise
+offer opportunities for future independent
+practice and application to other biological
+datasets.
+
+# References {.unnumbered}
+
+::: {#refs}
+:::

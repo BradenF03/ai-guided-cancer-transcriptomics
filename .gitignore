@@ -1,0 +1,12 @@
+# R and RStudio temporary files
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+
+# macOS system files
+.DS_Store
+
+# Downloaded and intermediate datasets
+/data/raw/
+/data/processed/

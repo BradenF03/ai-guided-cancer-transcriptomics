@@ -1,0 +1,12 @@
+"Metric","Value"
+"Top 200 genes shared",177
+"Top 200 gene retention percent",88.5
+"BP-annotated genes shared",42
+"GO terms shared",1036
+"GO terms lost",173
+"GO terms gained",108
+"GO term retention percent",85.6906534325889
+"GO Jaccard similarity",0.78663629460896
+"Fold enrichment Spearman correlation",0.954135974348875
+"Raw p-value Spearman correlation",0.871786106134647
+"GO terms with unchanged gene count",840
